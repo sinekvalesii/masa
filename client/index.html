@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>masa — bir masaya otur, karşına kim gelirse</title>
+  <meta name="description" content="Kayıt yok, şifre yok, uygulama yok. Bir takma ad seç, bir ortama gir, o an orada olan gerçek biriyle aynı masada sohbet et." />
+  <meta name="author" content="selcukyus" />
+  <meta name="theme-color" content="#14110f" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+</head>
+<body>
+  <!-- LOBİ -->
+  <main id="lobby" class="screen active">
+    <header class="topline">
+      <a class="logo" href="/"><span class="logo-mark"></span>masa</a>
+      <div class="live"><span class="dot"></span><b id="onlineCount">–</b> kişi şu an burada</div>
+    </header>
+
+    <section class="lobby-grid">
+      <div class="pitch">
+        <p class="eyebrow">Kayıt yok · şifre yok · uygulama yok</p>
+        <h1>Bir masaya otur.<br /><em>Karşına kim gelirse.</em></h1>
+        <p class="lede">Takma adını yaz, kendine bir görünüş seç, gitmek istediğin yeri işaretle. O an orada bekleyen gerçek biriyle aynı masaya oturursun. Konuşma bitince iz kalmaz.</p>
+        <ol class="how">
+          <li><span>01</span>Ortamını seç, sıraya gir.</li>
+          <li><span>02</span>Biri geldiğinde masa kurulur.</li>
+          <li><span>03</span>Sıkıldın mı? <kbd>Yeni</kbd> de, başka masaya geç.</li>
+        </ol>
+      </div>
+
+      <form id="joinForm" class="card" autocomplete="off" novalidate>
+        <div class="field">
+          <label for="nick">Takma ad</label>
+          <input id="nick" name="nick" maxlength="16" placeholder="Masada seni ne diye çağıralım?" required />
+          <small class="hint">2–16 karakter. Gerçek adını yazmak zorunda değilsin.</small>
+        </div>
+
+        <div class="field">
+          <label>Görünüş</label>
+          <div class="looks">
+            <canvas id="preview" aria-label="Karakter önizlemesi"></canvas>
+            <div class="look-controls">
+              <div class="row"><span>Beden</span><div class="seg" data-key="body"><button type="button" data-v="a">Geniş</button><button type="button" data-v="b">İnce</button></div></div>
+              <div class="row"><span>Saç</span><div class="seg wrap" data-key="hair">
+                <button type="button" data-v="short">Kısa</button><button type="button" data-v="buzz">Kazınmış</button><button type="button" data-v="bob">Küt</button>
+                <button type="button" data-v="long">Uzun</button><button type="button" data-v="bun">Topuz</button><button type="button" data-v="curly">Kıvırcık</button>
+              </div></div>
+              <div class="row"><span>Ten</span><div class="swatches" data-key="skin"></div></div>
+              <div class="row"><span>Saç rengi</span><div class="swatches" data-key="hairColor"></div></div>
+              <div class="row"><span>Üst</span><div class="swatches" data-key="top"></div></div>
+              <div class="row"><span>Alt</span><div class="swatches" data-key="bottom"></div></div>
+              <button type="button" class="link" id="shuffleLook">Rastgele</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Nereye gidiyorsun?</label>
+          <div class="envs" id="envList"></div>
+        </div>
+
+        <label class="consent">
+          <input type="checkbox" id="consent" />
+          <span>18 yaşından büyüğüm. <button type="button" class="link" data-open="privacy">Gizlilik ve topluluk kurallarını</button> okudum, kabul ediyorum.</span>
+        </label>
+
+        <p class="form-error" id="formError" role="alert"></p>
+        <button class="cta" type="submit" id="joinBtn">Masaya otur <span class="arrow">→</span></button>
+      </form>
+    </section>
+
+    <footer class="foot">
+      <span>© <span id="year"></span> masa · yapan: <a href="https://github.com/sinekvalesii" target="_blank" rel="noopener">selcukyus</a></span>
+      <span><button class="link" data-open="privacy">Gizlilik</button> · <button class="link" data-open="rules">Kurallar</button></span>
+    </footer>
+  </main>
+
+  <!-- EŞLEŞME -->
+  <section id="matching" class="screen">
+    <div class="matching-inner">
+      <div class="table-anim"><span></span><span></span><i></i></div>
+      <h2 id="matchTitle">Masanı hazırlıyoruz</h2>
+      <p id="matchSub">Kafe'de karşına birinin oturmasını bekliyoruz.</p>
+      <p class="matching-count"><b id="envWaiting">0</b> kişi bu ortamda</p>
+      <button class="ghost" id="cancelMatch">Vazgeç</button>
+    </div>
+  </section>
+
+  <!-- ODA -->
+  <section id="room" class="screen">
+    <div id="stage"></div>
+
+    <header class="room-bar">
+      <div class="room-title">
+        <span class="logo-mark small"></span>
+        <div>
+          <b id="roomEnv">Kafe</b>
+          <small id="roomSeat">2 kişilik masa</small>
+        </div>
+      </div>
+      <div class="room-partner"><span class="dot"></span><span id="partnerName">—</span></div>
+      <nav class="room-tools">
+        <button class="tool" id="btnSit" title="Otur / kalk (E)">Kalk</button>
+        <button class="tool" id="btnNext" title="Yeni biriyle eşleş">Yeni</button>
+        <button class="tool warn" id="btnReport" title="Bildir">Bildir</button>
+        <button class="tool" id="btnLeave" title="Lobiye dön">Lobi</button>
+      </nav>
+    </header>
+
+    <aside class="actions" id="actions">
+      <button class="actions-toggle" id="actionsToggle" aria-expanded="false">Masa</button>
+      <div class="actions-list" id="actionsList"></div>
+    </aside>
+
+    <div class="chat">
+      <div class="log" id="log" aria-live="polite"></div>
+      <form class="composer" id="composer" autocomplete="off">
+        <input id="msg" maxlength="280" placeholder="Bir şey yaz…" />
+        <button type="submit" aria-label="Gönder">Gönder</button>
+      </form>
+    </div>
+
+    <p class="hint-keys">Hareket: <kbd>W A S D</kbd> ya da yere dokun · Otur/kalk: <kbd>E</kbd> · Kamerayı sürükle</p>
+  </section>
+
+  <!-- MODALLAR -->
+  <dialog id="dlgReport" class="modal">
+    <form method="dialog" id="reportForm">
+      <h3>Bildir</h3>
+      <p class="muted">Son mesajlar inceleme için saklanır. Karşı taraf kim bildirdiğini görmez.</p>
+      <div class="radios" id="reportReasons"></div>
+      <textarea id="reportNote" maxlength="300" placeholder="İstersen kısa bir not ekle"></textarea>
+      <div class="modal-actions">
+        <button value="cancel" class="ghost">Vazgeç</button>
+        <button value="ok" class="cta small" id="reportSend">Gönder</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlgInvite" class="modal">
+    <h3 id="inviteTitle">Davet</h3>
+    <p class="muted" id="inviteText"></p>
+    <div class="modal-actions">
+      <button class="ghost" id="inviteNo">Hayır</button>
+      <button class="cta small" id="inviteYes">Olur</button>
+    </div>
+  </dialog>
+
+  <dialog id="dlgOrder" class="modal">
+    <h3>Ne alırsın?</h3>
+    <div class="chips" id="orderList"></div>
+    <div class="modal-actions"><button class="ghost" data-close>Kapat</button></div>
+  </dialog>
+
+  <dialog id="dlgDraw" class="modal wide">
+    <h3>Kafe tahtası</h3>
+    <p class="muted">Çiz, tahtaya as. İkiniz de görürsünüz.</p>
+    <canvas id="drawCanvas" width="1024" height="640"></canvas>
+    <div class="draw-tools">
+      <div class="chalks" id="chalks"></div>
+      <label class="size">Kalınlık <input type="range" id="chalkSize" min="2" max="24" value="6" /></label>
+      <button class="ghost" id="drawClear">Sil</button>
+    </div>
+    <div class="modal-actions">
+      <button class="ghost" id="drawClose">Kapat</button>
+      <button class="cta small" id="drawSend">Tahtaya as</button>
+    </div>
+  </dialog>
+
+  <dialog id="dlgWarn" class="modal">
+    <h3>Dur bir saniye</h3>
+    <p id="warnText">Bu masada küfür ve hakarete yer yok. Mesajın gönderilmedi.</p>
+    <div class="modal-actions"><button class="cta small" id="warnClose" disabled>Anladım (10)</button></div>
+  </dialog>
+
+  <dialog id="dlgBanned" class="modal">
+    <h3>Bir süre uzaktasın</h3>
+    <p id="bannedText">Kuralları tekrar tekrar ihlal ettiğin için şu an masalara oturamazsın.</p>
+  </dialog>
+
+  <dialog id="dlgDoc" class="modal wide doc">
+    <div id="docBody"></div>
+    <div class="modal-actions"><button class="cta small" data-close>Tamam</button></div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status"></div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
