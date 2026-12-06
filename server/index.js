@@ -35,7 +35,8 @@ app.use(helmet({
   },
 }));
 
-app.get('/health', (_req, res) => res.json({ ok: true }));
+const VERSION = process.env.RENDER_GIT_COMMIT?.slice(0, 7) || 'dev';
+app.get('/health', (_req, res) => res.json({ ok: true, version: VERSION, bots: BOTS_ENABLED, gemini: !!process.env.GEMINI_API_KEY, rooms: rooms.size, waiting: Object.values(queues).reduce((n, q) => n + q.length, 0) }));
 
 // Basit moderasyon görünümü: /admin/reports?key=ADMIN_KEY
 app.get('/admin/reports', (req, res) => {
@@ -70,7 +71,17 @@ function broadcastStats() {
   io.emit('stats', { online, perEnv });
 }
 setInterval(broadcastStats, 5000);
-setInterval(() => Object.keys(queues).forEach((env) => tryMatch(env)), 3000);
+setInterval(() => {
+  for (const env of Object.keys(queues)) {
+    tryMatch(env);
+    // Belirli süre bekleyen herkese yapay zekâ masa arkadaşı (zamanlayıcı kaçırsa da yakalar)
+    if (!BOTS_ENABLED) continue;
+    for (const id of [...queues[env]]) {
+      const u = users.get(id);
+      if (u && u.state === 'queue' && Date.now() - u.queuedAt >= BOT_WAIT_MS) startBotRoom(u);
+    }
+  }
+}, 2000);
 
 const botRoomOf = (user) => { const r = user.room && rooms.get(user.room); return r?.bot ? r : null; };
 
@@ -161,7 +172,7 @@ function scheduleBot(user) {
   const since = user.queuedAt;
   user.botTimer = setTimeout(() => {
     if (user.state !== 'queue' || user.queuedAt !== since || !users.has(user.id)) return;
-    startBotRoom(user);
+    try { startBotRoom(user); } catch (err) { console.error('bot başlatılamadı', err); }
   }, BOT_WAIT_MS);
 }
 
