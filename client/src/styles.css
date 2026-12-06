@@ -225,7 +225,7 @@ textarea { width: 100%; min-height: 70px; resize: vertical; background: var(--in
   .room-title small { display: none; }
   .tool { padding: 7px 10px; font-size: 13px; }
   .hint-keys { display: none; }
-  .actions { top: 64px; right: 10px; }
+  .actions { top: 64px; right: 10px; z-index: 2; }
   .actions-toggle { display: block; background: var(--accent); border: 0; color: #fff; border-radius: 999px; padding: 8px 16px; font-weight: 600; font-size: 14px; }
   .actions-list { display: none; }
   .actions.open .actions-list { display: flex; }

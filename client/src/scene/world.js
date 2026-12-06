@@ -61,6 +61,12 @@ export class World {
     this.them.net = { x: this.them.root.position.x, z: this.them.root.position.z, ry: this.them.root.rotation.y };
     this.lastSent = 0;
     this.resize();
+    // Dikey (telefon) ekranda iki karakter de kadraja girsin
+    if (this.camera.aspect < 1) {
+      const off = this.camera.position.clone().sub(this.controls.target).multiplyScalar(1.45);
+      this.camera.position.copy(this.controls.target).add(off);
+      this.controls.maxDistance = env.camera.maxDist * 1.4;
+    }
     if (!this.running) { this.running = true; this.clock.reset?.(); this.loop(); }
   }
 
@@ -109,6 +115,7 @@ export class World {
     this.renderer.setSize(w, h);
     this.labels.setSize(w, h);
     this.camera.aspect = w / h;
+    this.camera.fov = w / h < 1 ? 58 : 45;
     this.camera.updateProjectionMatrix();
   }
 
