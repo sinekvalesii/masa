@@ -57,14 +57,14 @@ export class World {
     this.camTarget = new THREE.Vector3(...env.camera.target);
 
     this.me = this.spawn(me.look, me.nick, me.seat, true);
-    this.them = this.spawn(partner.look, partner.nick, partner.seat, false);
+    this.them = this.spawn(partner.look, partner.nick, partner.seat, false, partner.bot);
     this.them.net = { x: this.them.root.position.x, z: this.them.root.position.z, ry: this.them.root.rotation.y };
     this.lastSent = 0;
     this.resize();
     if (!this.running) { this.running = true; this.clock.reset?.(); this.loop(); }
   }
 
-  spawn(look, nick, seatIdx, mine) {
+  spawn(look, nick, seatIdx, mine, bot = false) {
     const c = new Character(look);
     const seat = this.env.seats[seatIdx];
     c.seat = seat; c.seatIdx = seatIdx; c.mine = mine;
@@ -75,6 +75,7 @@ export class World {
     tag.className = 'nametag' + (mine ? ' mine' : '');
     tag.innerHTML = '<span class="bubble"></span><span class="typing"><i></i><i></i><i></i></span><span class="name"></span>';
     tag.querySelector('.name').textContent = nick;
+    if (bot) tag.querySelector('.name').insertAdjacentHTML('beforeend', '<em class="ai">yapay zekâ</em>');
     const label = new CSS2DObject(tag);
     c.labelAnchor.add(label);
     c.tag = tag;

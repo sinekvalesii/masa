@@ -12,6 +12,7 @@ Yapan: **selcukyus** (M. Selçuk)
 - **Sohbet:** baş üstünde konuşma balonu, yazıyor göstergesi, sohbet geçmişi
 - **Masa eylemleri:** bir şey ısmarla, yudumla (5 hak), martıya simit at, olta at, ateşe odun at, yelle, marshmallow, ateşten atla, dans
 - **Ortak eylemler (onaylı davet):** kadeh tokuşturma, kıyıda yürüyüş, yıldızlara bakma, birlikte dans
+- **Yapay zekâ masa arkadaşı (Gemini):** ortamda kimse yoksa 7 sn sonra her girişte farklı ad ve görünüşle bir masa arkadaşı oturur; "yapay zekâ" etiketlidir, gerçek biri gelince masayı ona bırakır. `GEMINI_API_KEY` yoksa hazır cevaplarla çalışır
 - **Kafe tahtası:** çizim yap, 3D sahnedeki tahtaya as
 - **Moderasyon:** Türkçe küfür filtresi (harf harf yazım ve leetspeak dahil), 10 saniyelik uyarı ekranı, 3 ihlalde 24 saat uzaklaştırma, bildir (7 kategori, son 15 dakikalık mesajlar kaydedilir), hız sınırı
 - **Gizlilik:** mesajlar kalıcı tutulmaz, ham IP saklanmaz (tuzlu hash), takip çerezi yok

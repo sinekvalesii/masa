@@ -155,11 +155,14 @@ socket.on('matched', async ({ env, seat, partner }) => {
   $('#roomEnv').textContent = e.label;
   $('#roomSeat').textContent = e.seat;
   $('#partnerName').textContent = partner.nick;
+  $('.room-partner').classList.toggle('bot', !!partner.bot);
   $('.room-partner').classList.remove('gone');
   $('#btnSit').textContent = 'Kalk';
   $('#log').innerHTML = '';
   renderActions();
-  sys(`${partner.nick} masana oturdu. Selam ver.`);
+  sys(partner.bot
+    ? `Şu an bu ortamda boş kimse yok. ${partner.nick} (yapay zekâ) sana eşlik ediyor; gerçek biri gelince masaya o oturur.`
+    : `${partner.nick} masana oturdu. Selam ver.`);
   if (!matchMedia('(pointer: coarse)').matches) $('#msg').focus();
 });
 
@@ -355,6 +358,7 @@ socket.on('reported', () => toast('Bildirimin alındı. İstersen Yeni ile başk
 socket.on('partner:left', ({ reason }) => {
   const n = state.partner?.nick || 'Karşındaki';
   $('.room-partner').classList.add('gone');
+  if (reason === 'yield') { sys(`${n} masadan kalktı: gerçek biri geliyor.`); return; }
   sys(reason === 'next' ? `${n} başka bir masaya geçti.` : `${n} masadan kalktı.`);
   toast('Yeni birini arıyoruz…');
   setTimeout(() => { if ($('#room').classList.contains('active') && $('.room-partner').classList.contains('gone')) { world?.stop(); socket.emit('next'); } }, 2500);
