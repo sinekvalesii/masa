@@ -1,6 +1,8 @@
 import './styles.css';
 import { io } from 'socket.io-client';
-import { ENVIRONMENTS, LOOK, DEFAULT_LOOK, LIMITS, REPORT_REASONS, sanitizeLook } from './shared/config.js';
+import { ENVIRONMENTS, DEFAULT_LOOK, LIMITS, REPORT_REASONS, sanitizeLook, randomLook } from './shared/config.js';
+import { Creator, describeLook } from './ui/creator.js';
+import * as audio from './audio.js';
 import { DOCS } from './ui/docs.js';
 
 const $ = (s) => document.querySelector(s);
@@ -60,32 +62,22 @@ $('#envList').addEventListener('click', (e) => {
   $$('.env').forEach((x) => x.setAttribute('aria-pressed', x === b));
 });
 
-function renderLookControls() {
-  $$('.seg').forEach((seg) => seg.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', state.look[seg.dataset.key] === b.dataset.v)));
-  $$('.swatches').forEach((sw) => {
-    const key = sw.dataset.key;
-    sw.innerHTML = LOOK[key].map((c) => `<button type="button" style="background:${c}" data-v="${c}" aria-label="${c}" aria-pressed="${state.look[key] === c}"></button>`).join('');
-  });
-}
-
-function setLook(patch) {
-  state.look = sanitizeLook({ ...state.look, ...patch });
+function setLook(look) {
+  state.look = sanitizeLook(look);
   store.set('look', state.look);
-  renderLookControls();
+  $('#lookSummary').textContent = describeLook(state.look);
   preview?.setLook(state.look);
 }
+$('#lookSummary').textContent = describeLook(state.look);
+$('#shuffleLook').addEventListener('click', () => setLook(randomLook()));
 
-$('.looks').addEventListener('click', (e) => {
-  const b = e.target.closest('button[data-v]');
-  if (!b) return;
-  const key = b.closest('[data-key]').dataset.key;
-  setLook({ [key]: b.dataset.v });
+const creator = new Creator({
+  screen: $('#creator'), canvas: $('#creatorCanvas'), tabs: $('#creatorTabs'), fields: $('#creatorFields'),
 });
-$('#shuffleLook').addEventListener('click', () => {
-  const r = (arr) => arr[Math.floor(Math.random() * arr.length)];
-  setLook(Object.fromEntries(Object.keys(LOOK).map((k) => [k, r(LOOK[k])])));
-});
-renderLookControls();
+$('#openCreator').addEventListener('click', () => { show('creator'); creator.open(state.look); });
+$('#creatorDone').addEventListener('click', () => { setLook(creator.look); show('lobby'); });
+$('#creatorRandom').addEventListener('click', () => creator.random());
+$('#creatorReset').addEventListener('click', () => creator.reset());
 
 // three.js'i lobi ilk boyandıktan sonra yükle
 import('./scene/world.js').then(({ Preview }) => {
@@ -100,6 +92,7 @@ $('#joinForm').addEventListener('submit', (e) => {
   if (nick.length < LIMITS.nickMin) return (err.textContent = 'Takma ad en az 2 karakter olmalı.');
   if (!$('#consent').checked) return (err.textContent = 'Devam etmek için kuralları onaylaman gerekiyor.');
   err.textContent = '';
+  audio.unlock();
   state.nick = nick;
   store.set('nick', nick);
   socket.emit('join', { nick, look: state.look, env: state.env, consent: true });
@@ -124,7 +117,7 @@ function showMatching() {
   show('matching');
 }
 
-$('#cancelMatch').addEventListener('click', () => { socket.emit('cancel'); show('lobby'); });
+$('#cancelMatch').addEventListener('click', () => { socket.emit('cancel'); audio.stop(); show('lobby'); });
 
 socket.on('queued', ({ env }) => { state.env = env; showMatching(); });
 
@@ -160,6 +153,7 @@ socket.on('matched', async ({ env, seat, partner }) => {
   $('#btnSit').textContent = 'Kalk';
   $('#log').innerHTML = '';
   renderActions();
+  audio.play(env);
   sys(partner.bot
     ? `Şu an bu ortamda boş kimse yok. ${partner.nick} (yapay zekâ) sana eşlik ediyor; gerçek biri gelince masaya o oturur.`
     : `${partner.nick} masana oturdu. Selam ver.`);
@@ -193,6 +187,7 @@ $('#msg').addEventListener('input', () => {
 });
 
 socket.on('chat', ({ mine, text }) => {
+  if (!mine) audio.sfx('message');
   line(mine ? 'mine' : '', mine ? state.nick : state.partner?.nick, text);
   world?.say(mine ? 'me' : 'them', text);
 });
@@ -254,6 +249,7 @@ socket.on('action', ({ id, pick, mine, sips }) => {
   const who = mine ? 'me' : 'them';
   const name = mine ? 'Sen' : state.partner?.nick;
   world?.playAction(who, id, pick);
+  audio.sfx(id);
   const txt = ACTION_TEXT[id];
   if (txt) sys(mine ? txt[1](pick || '') : txt[0](name, pick || ''));
   if (mine && id === 'order') { state.hasOrder = true; renderActions(); }
@@ -303,7 +299,7 @@ socket.on('invite:result', ({ id, accept }) => {
   const label = ENVIRONMENTS[state.env].actions.find((a) => a.id === id)?.label;
   if (!accept) { sys(`"${label}" daveti geri çevrildi.`); return; }
   sys(`${label}.`);
-  if (id === 'cheers') { world?.playAction('me', 'cheers'); world?.playAction('them', 'cheers'); }
+  if (id === 'cheers') { world?.playAction('me', 'cheers'); world?.playAction('them', 'cheers'); audio.sfx('cheers'); }
   else world?.playAction('me', id);
 });
 
@@ -344,7 +340,14 @@ socket.on('board', ({ image, by }) => { world?.setBoard(image); sys(`${by === st
 // ---------------------------------------------------------------- araç çubuğu
 $('#btnSit').addEventListener('click', () => world?.toggleSit());
 $('#btnNext').addEventListener('click', () => { world?.stop(); socket.emit('next'); });
-$('#btnLeave').addEventListener('click', () => { world?.stop(); socket.emit('leave'); show('lobby'); });
+$('#btnLeave').addEventListener('click', () => { world?.stop(); audio.stop(); socket.emit('leave'); show('lobby'); });
+$('#btnSound').setAttribute('aria-pressed', audio.isEnabled());
+$('#btnSound').addEventListener('click', () => {
+  audio.unlock();
+  const on = !audio.isEnabled();
+  audio.setEnabled(on);
+  $('#btnSound').setAttribute('aria-pressed', on);
+});
 
 $('#reportReasons').innerHTML = REPORT_REASONS.map((r, i) => `<label><input type="radio" name="reason" value="${r.id}" ${i === 0 ? 'checked' : ''}/> ${r.label}</label>`).join('');
 $('#btnReport').addEventListener('click', () => { $('#reportNote').value = ''; $('#dlgReport').showModal(); });

@@ -40,20 +40,13 @@
         </div>
 
         <div class="field">
-          <label>Görünüş</label>
+          <label>Karakterin</label>
           <div class="looks">
             <canvas id="preview" aria-label="Karakter önizlemesi"></canvas>
-            <div class="look-controls">
-              <div class="row"><span>Beden</span><div class="seg" data-key="body"><button type="button" data-v="a">Geniş</button><button type="button" data-v="b">İnce</button></div></div>
-              <div class="row"><span>Saç</span><div class="seg wrap" data-key="hair">
-                <button type="button" data-v="short">Kısa</button><button type="button" data-v="buzz">Kazınmış</button><button type="button" data-v="bob">Küt</button>
-                <button type="button" data-v="long">Uzun</button><button type="button" data-v="bun">Topuz</button><button type="button" data-v="curly">Kıvırcık</button>
-              </div></div>
-              <div class="row"><span>Ten</span><div class="swatches" data-key="skin"></div></div>
-              <div class="row"><span>Saç rengi</span><div class="swatches" data-key="hairColor"></div></div>
-              <div class="row"><span>Üst</span><div class="swatches" data-key="top"></div></div>
-              <div class="row"><span>Alt</span><div class="swatches" data-key="bottom"></div></div>
-              <button type="button" class="link" id="shuffleLook">Rastgele</button>
+            <div class="look-summary">
+              <p id="lookSummary" class="muted"></p>
+              <button type="button" class="cta small" id="openCreator">Karakterini oluştur</button>
+              <button type="button" class="link" id="shuffleLook">Rastgele bir tane ver</button>
             </div>
           </div>
         </div>
@@ -78,6 +71,32 @@
       <span><button class="link" data-open="privacy">Gizlilik</button> · <button class="link" data-open="rules">Kurallar</button></span>
     </footer>
   </main>
+
+  <!-- KARAKTER OLUŞTURMA -->
+  <section id="creator" class="screen">
+    <div class="creator">
+      <div class="creator-stage">
+        <canvas id="creatorCanvas" aria-label="Karakter"></canvas>
+        <div class="stage-tools">
+          <button type="button" class="ghost small" data-focus="full">Tüm beden</button>
+          <button type="button" class="ghost small" data-focus="face">Yüz</button>
+        </div>
+        <p class="stage-hint">Döndürmek için sürükle</p>
+      </div>
+      <div class="creator-panel">
+        <header>
+          <h2>Karakterini oluştur</h2>
+          <div class="tabs" id="creatorTabs" role="tablist"></div>
+        </header>
+        <div class="creator-fields" id="creatorFields"></div>
+        <footer>
+          <button type="button" class="ghost" id="creatorRandom">Rastgele</button>
+          <button type="button" class="ghost" id="creatorReset">Sıfırla</button>
+          <button type="button" class="cta small" id="creatorDone">Kaydet</button>
+        </footer>
+      </div>
+    </div>
+  </section>
 
   <!-- EŞLEŞME -->
   <section id="matching" class="screen">
@@ -104,6 +123,7 @@
       </div>
       <div class="room-partner"><span class="dot"></span><span id="partnerName">—</span></div>
       <nav class="room-tools">
+        <button class="tool" id="btnSound" title="Ortam sesi" aria-pressed="true">Ses</button>
         <button class="tool" id="btnSit" title="Otur / kalk (E)">Kalk</button>
         <button class="tool" id="btnNext" title="Yeni biriyle eşleş">Yeni</button>
         <button class="tool warn" id="btnReport" title="Bildir">Bildir</button>

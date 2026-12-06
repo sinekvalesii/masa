@@ -7,7 +7,8 @@ Yapan: **selcukyus** (M. Selçuk)
 ## Özellikler
 
 - **4 ortam:** Kafe (yağmurlu pencere, tahta), Sahil (gün batımı, dalgalar, martılar), Kamp ateşi (canlı alev, kıvılcım, yıldızlar), Gece kulübü (hareketli spotlar, ışıklı pist)
-- **Özelleştirilebilir karakterler:** beden, 6 saç modeli, ten, saç, üst ve alt renkleri. Oturma, yürüme, el sallama, yudumlama, dans ve atlama animasyonları
+- **Karakter oluşturma ekranı:** cinsiyet, boy, yapı, baş boyutu, ten; göz şekli ve rengi, kaş, burun, ağız, dudak rengi, allık, çil, sakal/bıyık; 11 saç modeli ve serbest renk; 5 üst, 3 alt, ayakkabı; şapka, gözlük, küpe. Yüz yakın çekimi, döndürme, rastgele ve sıfırla
+- **Ortam sesleri:** yağmur ve kafe uğultusu, dalga ve martı, ateş çıtırtısı ve cırcır böceği, kulüp ritmi — hepsi Web Audio ile anlık üretilir, dosya yok. Eylemlere ses geri bildirimi, aç/kapa düğmesi
 - **Ortam bazlı eşleşme:** sıra, iptal, "Yeni" ile başka masaya geçiş, karşı taraf ayrılınca otomatik yeniden arama
 - **Sohbet:** baş üstünde konuşma balonu, yazıyor göstergesi, sohbet geçmişi
 - **Masa eylemleri:** bir şey ısmarla, yudumla (5 hak), martıya simit at, olta at, ateşe odun at, yelle, marshmallow, ateşten atla, dans

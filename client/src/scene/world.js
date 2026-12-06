@@ -81,7 +81,6 @@ export class World {
     tag.className = 'nametag' + (mine ? ' mine' : '');
     tag.innerHTML = '<span class="bubble"></span><span class="typing"><i></i><i></i><i></i></span><span class="name"></span>';
     tag.querySelector('.name').textContent = nick;
-    if (bot) tag.querySelector('.name').insertAdjacentHTML('beforeend', '<em class="ai">yapay zekâ</em>');
     const label = new CSS2DObject(tag);
     c.labelAnchor.add(label);
     c.tag = tag;
@@ -411,7 +410,6 @@ export class Preview {
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
     this.camera.position.set(0, 1.35, 4.1);
-    this.camera.lookAt(0, 0.95, 0);
     const key = new THREE.DirectionalLight('#fff1df', 2.6); key.position.set(2, 4, 3); key.castShadow = true; this.scene.add(key);
     const rim = new THREE.DirectionalLight('#9fb6ff', 1.2); rim.position.set(-3, 2, -3); this.scene.add(rim);
     this.scene.add(new THREE.HemisphereLight('#f5e6d3', '#2a2420', 0.8));
@@ -419,28 +417,43 @@ export class Preview {
     disc.rotation.x = -Math.PI / 2; disc.receiveShadow = true; this.scene.add(disc);
     this.clock = new THREE.Timer();
     this.angle = -0.4; this.drag = null;
+    this.view = { y: 0.95, dist: 4.7, camY: 1.3 };
+    this.want = { ...this.view };
+    canvas.addEventListener('wheel', (e) => { e.preventDefault(); this.want.dist = THREE.MathUtils.clamp(this.want.dist + e.deltaY * 0.003, 1.0, 5); }, { passive: false });
     canvas.addEventListener('pointerdown', (e) => { this.drag = e.clientX; canvas.setPointerCapture(e.pointerId); });
     canvas.addEventListener('pointermove', (e) => { if (this.drag !== null) { this.angle += (e.clientX - this.drag) * 0.01; this.drag = e.clientX; } });
     canvas.addEventListener('pointerup', () => (this.drag = null));
     this.loop();
   }
 
-  setLook(look) {
+  setLook(look, { wave = true } = {}) {
     if (this.char) { this.scene.remove(this.char.root); this.char.dispose(); }
     this.char = new Character(look);
     this.char.root.traverse((o) => { if (o.isMesh) o.castShadow = true; });
     this.scene.add(this.char.root);
-    this.char.gesture('wave', 2);
+    if (wave) this.char.gesture('wave', 2);
+  }
+
+  // 'full' tüm beden, 'face' yüze yakın çekim
+  focus(mode) {
+    const h = this.char?.h || 1;
+    this.want = mode === 'face' ? { y: 1.74 * h, dist: 2.1, camY: 1.78 * h } : { y: 0.95 * h, dist: 4.7, camY: 1.3 * h };
+    if (mode === 'face') this.angle = Math.round(this.angle / (Math.PI * 2)) * Math.PI * 2;
+    this.autoSpin = mode !== 'face';
   }
 
   loop = () => {
     requestAnimationFrame(this.loop);
     const c = this.renderer.domElement;
+    if (!c.offsetParent) return; // görünmüyorsa çizme
     const w = c.clientWidth, h = c.clientHeight;
     if (c.width !== Math.floor(w * this.renderer.getPixelRatio())) { this.renderer.setSize(w, h, false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); }
     this.clock.update();
     const dt = Math.min(this.clock.getDelta(), 0.05);
-    if (this.drag === null) this.angle += dt * 0.25;
+    if (this.drag === null && this.autoSpin !== false) this.angle += dt * 0.25;
+    for (const k of ['y', 'dist', 'camY']) this.view[k] += (this.want[k] - this.view[k]) * (1 - Math.exp(-dt * 6));
+    this.camera.position.set(0, this.view.camY, this.view.dist);
+    this.camera.lookAt(0, this.view.y, 0);
     if (this.char) { this.char.root.rotation.y = this.angle; this.char.update(dt); }
     this.renderer.render(this.scene, this.camera);
   };
